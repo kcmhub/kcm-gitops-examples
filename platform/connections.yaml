@@ -1,0 +1,43 @@
+# Schema Registry, Kafka Connect and ksqlDB attached to the cluster of environment.yaml.
+# A cluster declared in the same set can be referenced by name by its connections.
+apiVersion: kcm.kcmhub.io/v1
+kind: SchemaRegistry
+metadata:
+  name: staging-main-registry
+spec:
+  cluster: /groups/Staging/clusters/main
+  name: registry
+  url: https://registry.kafka.example.com:8081
+  auth:
+    username: kcm
+    passwordFrom: { file: staging-main-registry-password }
+  defaultRegistry: true
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: KafkaConnect
+metadata:
+  name: staging-main-connect
+spec:
+  cluster: /groups/Staging/clusters/main
+  name: connect
+  url: https://connect.kafka.example.com:8083
+  basicAuth:
+    username: kcm
+    passwordFrom: { file: staging-main-connect-password }
+  configTopic: connect-configs
+  statusTopic: connect-status
+  offsetTopic: connect-offsets
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: KsqlEndpoint
+metadata:
+  name: staging-main-ksql
+spec:
+  cluster: /groups/Staging/clusters/main
+  name: ksql
+  baseUrl: https://ksql.kafka.example.com:8088
+  authType: BASIC                    # NONE, BASIC, BEARER or SSL
+  basic:
+    username: kcm
+    passwordFrom: { file: staging-main-ksql-password }
+  allowWrites: false                 # read only queries from KCM

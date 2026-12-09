@@ -1,0 +1,35 @@
+# The platform team declares the environment and the connection of its Kafka cluster.
+#
+# Secrets never appear here: each *From field names a file of the directory set by
+# KCM_IAC_SECRETS_DIR on the KCM server (typically a mounted Kubernetes Secret). KCM reads the
+# file when it applies and stores the value encrypted. Host names below are placeholders.
+apiVersion: kcm.kcmhub.io/v1
+kind: KcmGroup
+metadata:
+  name: staging
+spec:
+  name: Staging
+  color: "#f9a825"
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: KafkaCluster
+metadata:
+  name: staging-main
+spec:
+  group: Staging                     # the KCM group above, by its name
+  name: main
+  bootstrapServers: broker-1.kafka.example.com:9093,broker-2.kafka.example.com:9093,broker-3.kafka.example.com:9093
+  securityProtocol: SASL_SSL
+  saslMechanism: SCRAM-SHA-512
+  sasl:
+    username: kcm
+    passwordFrom: { file: staging-main-sasl-password }
+  sslTruststoreFrom: { file: staging-main-truststore.p12 }
+  sslTruststorePasswordFrom: { file: staging-main-truststore-password }
+  sslTruststoreType: PKCS12          # JKS (default), PKCS12 or PEM
+  verifyBrokerHostName: true
+  otherConfigs:
+    client.dns.lookup: use_all_dns_ips   # plain client settings only, never a secret
+  metricsEnabled: true
+  consumerGroupPrefix: KCM
+  deletionPolicy: Retain

@@ -1,0 +1,53 @@
+# Governance of the topics: description, owner, classification, service level, contract.
+# TopicMetadata is the whole metadata of its topic; it needs the topic metadata module of KCM.
+apiVersion: kcm.kcmhub.io/v1
+kind: TopicMetadata
+metadata:
+  name: sandbox.orders.v1
+spec:
+  cluster: /groups/Sandbox/clusters/local
+  topic: orders.v1
+  description: Orders placed on the web and mobile shops
+  tags: [orders, checkout]
+  labels:
+    - { key: domain, value: orders }
+  classification:
+    dataSensitivity: CONFIDENTIAL   # PUBLIC, INTERNAL, CONFIDENTIAL or RESTRICTED
+    containsPii: true
+  ownership:
+    ownerTeam: orders
+    ownerContact: orders-team@example.com
+  sla:
+    criticality: HIGH               # LOW, MEDIUM, HIGH or MISSION_CRITICAL
+  lifecycle:
+    stage: ACTIVE                   # DRAFT, ACTIVE, DEPRECATED or TO_BE_DELETED
+  contract:
+    messageFormat: AVRO             # AVRO, PROTOBUF, JSON, JSON_SCHEMA, STRING or MIXED
+  producers:
+    - { appName: checkout, team: orders }
+  consumers:
+    - { consumerGroup: billing, appName: billing, team: finance }
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: TopicMetadata
+metadata:
+  name: sandbox.customers.v1
+spec:
+  cluster: /groups/Sandbox/clusters/local
+  topic: customers.v1
+  description: Latest profile of each customer, keyed by customer id
+  tags: [customers, reference-data]
+  labels:
+    - { key: domain, value: customers }
+  classification:
+    dataSensitivity: RESTRICTED
+    containsPii: true
+  ownership:
+    ownerTeam: customers
+    ownerContact: customers-team@example.com
+  sla:
+    criticality: MEDIUM
+  lifecycle:
+    stage: ACTIVE
+  contract:
+    messageFormat: JSON_SCHEMA

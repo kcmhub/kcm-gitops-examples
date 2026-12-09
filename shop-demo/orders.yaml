@@ -1,0 +1,38 @@
+# Orders domain of the demo shop.
+# Each topic declares only what is set explicitly on Kafka: a configuration left out is not managed
+# and keeps its broker default. Partitions can only grow; the replication factor is fixed at creation.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.orders.created
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: orders.created
+  partitions: 6
+  replicationFactor: 3
+  configs:
+    retention.ms: "604800000"   # 7 days
+  deletionPolicy: Retain
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.orders.shipped
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: orders.shipped
+  partitions: 6
+  replicationFactor: 3
+  deletionPolicy: Retain
+---
+# Dead letter topic of the order services: one partition keeps the failed records in order.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.orders.dlq
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: orders.dlq
+  partitions: 1
+  replicationFactor: 3
+  deletionPolicy: Retain

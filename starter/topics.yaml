@@ -1,0 +1,47 @@
+# Topics of one team on an existing Kafka cluster.
+# Replace the cluster path with yours: /groups/<KCM group>/clusters/<Kafka cluster>
+# (percent-encode spaces as %20 and slashes as %2F).
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: sandbox.orders.v1
+spec:
+  cluster: /groups/Sandbox/clusters/local
+  name: orders.v1
+  partitions: 6
+  replicationFactor: 3
+  configs:
+    retention.ms: "604800000"     # 7 days
+    min.insync.replicas: "2"
+    cleanup.policy: delete
+  deletionPolicy: Retain          # kept in Kafka when no longer declared
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: sandbox.customers.v1
+spec:
+  cluster: /groups/Sandbox/clusters/local
+  name: customers.v1
+  partitions: 3
+  replicationFactor: 3
+  configs:
+    cleanup.policy: compact
+    min.compaction.lag.ms: "3600000"
+    min.insync.replicas: "2"
+  deletionPolicy: Retain
+---
+# A scratch topic that may be removed from Git together with its data:
+# deletionPolicy Delete only acts when the apply is run with allowDestroy=true.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: sandbox.orders.replay
+spec:
+  cluster: /groups/Sandbox/clusters/local
+  name: orders.replay
+  partitions: 3
+  replicationFactor: 3
+  configs:
+    retention.ms: "172800000"     # 2 days
+  deletionPolicy: Delete

@@ -1,0 +1,66 @@
+# Access as code: a role group for the people of the team, a service account for its pipeline,
+# and the grants of both. Available in every edition.
+#
+# members lists existing KCM user names; it is the complete list of the members added by hand
+# (members coming from single sign-on are not listed here). Leave it empty and map the group
+# from your identity provider if you use one.
+apiVersion: kcm.kcmhub.io/v1
+kind: RoleGroup
+metadata:
+  name: orders-team
+spec:
+  description: People of the orders team
+  enabled: true
+  members: []
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: ServiceAccount
+metadata:
+  name: orders-ci
+spec:
+  description: Deployment pipeline of the orders services
+  enabled: true
+---
+# A role on the whole cluster: viewer, editor or admin.
+apiVersion: kcm.kcmhub.io/v1
+kind: RoleBinding
+metadata:
+  name: orders-team-viewer-local
+spec:
+  subject: { kind: RoleGroup, name: orders-team }
+  role: viewer
+  scope: /groups/Sandbox/clusters/local
+---
+# A pattern grant: operations on the topics whose name starts with "orders.".
+apiVersion: kcm.kcmhub.io/v1
+kind: RoleBinding
+metadata:
+  name: orders-team-topics
+spec:
+  subject: { kind: RoleGroup, name: orders-team }
+  operations: [READ, WRITE, DESCRIBE, ALTER]
+  patternType: PREFIXED
+  scope: /groups/Sandbox/clusters/local/topics/orders.
+  description: The team works on its own topics
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: RoleBinding
+metadata:
+  name: orders-ci-topics
+spec:
+  subject: { kind: ServiceAccount, name: orders-ci }
+  operations: [READ, WRITE, CREATE, DESCRIBE]
+  patternType: PREFIXED
+  scope: /groups/Sandbox/clusters/local/topics/orders.
+  description: The pipeline creates and fills the orders topics
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: RoleBinding
+metadata:
+  name: orders-team-consumer-groups
+spec:
+  subject: { kind: RoleGroup, name: orders-team }
+  operations: [DESCRIBE, RESET_OFFSETS]
+  patternType: PREFIXED
+  scope: /groups/Sandbox/clusters/local/consumer-groups/orders-
+  description: The team resets the offsets of its own consumer groups

@@ -1,0 +1,22 @@
+# Payments domain of the demo shop.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.payments.authorized
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: payments.authorized
+  partitions: 6
+  replicationFactor: 3
+  deletionPolicy: Retain
+---
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.payments.failed
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: payments.failed
+  partitions: 3
+  replicationFactor: 3
+  deletionPolicy: Retain
