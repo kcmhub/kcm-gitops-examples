@@ -6,12 +6,12 @@ the folder as base path, and KCM shows what Git would change and which topics dr
 
 ```text
 .
-├── shop-demo/            topics of the KCM demo shop (one file per domain)
+├── gitops-demo/          dedicated demo topics on the cluster of the KCM demo shop
 │   ├── orders.yaml
 │   ├── payments.yaml
 │   ├── reference-data.yaml
-│   ├── fulfilment.yaml
-│   └── clickstream.yaml
+│   ├── clickstream.yaml
+│   └── topic-metadata.yaml
 ├── starter/              one team on an existing cluster: topics, topic metadata, access
 │   ├── topics.yaml
 │   ├── topic-metadata.yaml
@@ -24,7 +24,7 @@ the folder as base path, and KCM shows what Git would change and which topics dr
 
 | Folder | Kinds | Targets |
 |---|---|---|
-| `shop-demo/` | `Topic` | the cluster `shop-prod-eu` of the environment `Production EU` of the KCM demo stack |
+| `gitops-demo/` | `Topic`, `TopicMetadata` | the cluster `shop-prod-eu` of the environment `Production EU` of the KCM demo stack; every topic is prefixed `gitops-demo.` so that the topics of the shop itself are never touched |
 | `starter/` | `Topic`, `TopicMetadata`, `RoleGroup`, `ServiceAccount`, `RoleBinding` | an existing cluster, `/groups/Sandbox/clusters/local`: change the path to yours |
 | `platform/` | `KcmGroup`, `KafkaCluster`, `SchemaRegistry`, `KafkaConnect`, `KsqlEndpoint` | creates the environment `Staging` and its cluster `main` (placeholder host names) |
 
@@ -45,10 +45,10 @@ The preview of a repository works in every edition: it tells which declarations 
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.orders.created     # unique per kind: letters, digits and ._@:- only
+  name: shop-prod-eu.gitops-demo.orders.created   # unique per kind: letters, digits and ._@:- only
 spec:
   cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  name: orders.created
+  name: gitops-demo.orders.created
   partitions: 6                         # can only grow
   replicationFactor: 3                  # set at creation
   configs:
@@ -76,7 +76,7 @@ it anonymously over HTTPS.
 
 1. In KCM, open **As code > Repositories > Add** (global ADMIN).
 2. Repository URL `https://github.com/kcmhub/kcm-gitops-examples.git`, provider GitHub, branch `main`,
-   base path `shop-demo` (or `starter`, `platform`), authentication **None**. **Test** lists the branches.
+   base path `gitops-demo` (or `starter`, `platform`), authentication **None**. **Test** lists the branches.
 3. **Preview** lists the files, documents and kinds found. With the plan, it shows what an apply would
    change with your rights and edition. Fix the cluster paths here if they do not match your KCM.
 4. Save with the mode **Detect**: KCM polls the branch (every 5 minutes by default) and shows when Git is
@@ -86,25 +86,29 @@ it anonymously over HTTPS.
 
      ```bash
      # every declaration file of the base path, one YAML stream (order does not matter)
-     find shop-demo -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) | sort |
+     find gitops-demo -type f \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) | sort |
        while read -r f; do echo '---'; cat "$f"; echo; done > all.yaml
      curl -X POST "$KCM_URL/api/v1/iac/apply?source=git:<source>&revision=$(git rev-parse HEAD)" \
           -H "Authorization: Bearer $KCM_TOKEN" -H "Content-Type: application/yaml" --data-binary @all.yaml
      ```
 
      `<source>` is the IaC source shown on the repository page (`git:` followed by the slug of its name).
-     Topics that already match are adopted without any change on Kafka.
+     Missing topics are created; topics that already match are adopted without any change on Kafka.
+     The objects applied become managed by the source: read only in the KCM UI and API, so that Git
+     stays the reference.
    - or, when everything declared is known to be in place, **Mark the head as applied** on the repository
-     page (global ADMIN). The status becomes "Synced".
+     page (global ADMIN). The status becomes "Synced". This records the commit only: objects never
+     applied through the source stay unmanaged and are not checked for drift.
 6. Open **As code > Drift**. Topics applied through the source are compared with Kafka every 10 minutes
    (`KCM_IAC_DRIFT_INTERVAL`), or at once with **Check now**.
 
 ### Try the drift detection
 
-1. Register `shop-demo`, apply it as above, wait for the status "Synced".
-2. Change the retention of `orders.created` on Kafka outside KCM, for example with the Kafka command line
-   tools.
-3. Within one drift interval, or after **Check now**, the topic shows as drifted, with the declared and the
+1. Register `gitops-demo`. The preview plans the creation of its 6 topics and of the metadata of 3 of them.
+2. Apply it through the API as above, wait for the status "Synced".
+3. Change the retention of `gitops-demo.orders.created` on Kafka outside KCM, for example with the Kafka
+   command line tools.
+4. Within one drift interval, or after **Check now**, the topic shows as drifted, with the declared and the
    live value of `retention.ms`. Put the retention back, or change it in Git through a pull request.
 
 ## Contributing

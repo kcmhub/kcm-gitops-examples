@@ -1,0 +1,31 @@
+# Orders of the GitOps demo, next to the demo shop on the same cluster.
+# The gitops-demo. prefix keeps these topics apart from the topics of the shop itself.
+# Only the configurations declared are managed: the others keep their broker default.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.gitops-demo.orders.created
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: gitops-demo.orders.created
+  partitions: 6                     # can only grow
+  replicationFactor: 3              # set at creation
+  configs:
+    retention.ms: "604800000"       # 7 days: change it on Kafka to see the drift
+    min.insync.replicas: "2"
+    cleanup.policy: delete
+  deletionPolicy: Retain
+---
+# Dead letter topic: one partition keeps the failed records in order, kept longer for replays.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.gitops-demo.orders.dlq
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: gitops-demo.orders.dlq
+  partitions: 1
+  replicationFactor: 3
+  configs:
+    retention.ms: "1209600000"      # 14 days
+  deletionPolicy: Retain

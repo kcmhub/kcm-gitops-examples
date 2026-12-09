@@ -1,24 +1,25 @@
-# Reference data of the demo shop: compacted topics keep the latest value of each key.
+# Reference data of the GitOps demo: compacted topics keep the latest value of each key.
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.inventory.updates
+  name: shop-prod-eu.gitops-demo.customers.profile
 spec:
   cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  name: inventory.updates
+  name: gitops-demo.customers.profile
   partitions: 3
   replicationFactor: 3
   configs:
     cleanup.policy: compact
+    min.compaction.lag.ms: "3600000"   # 1 hour before a value can be compacted away
   deletionPolicy: Retain
 ---
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.customers.profile
+  name: shop-prod-eu.gitops-demo.inventory.updates
 spec:
   cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  name: customers.profile
+  name: gitops-demo.inventory.updates
   partitions: 3
   replicationFactor: 3
   configs:

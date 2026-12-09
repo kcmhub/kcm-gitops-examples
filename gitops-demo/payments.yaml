@@ -1,0 +1,14 @@
+# Payments of the GitOps demo.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.gitops-demo.payments.authorized
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: gitops-demo.payments.authorized
+  partitions: 6
+  replicationFactor: 3
+  configs:
+    retention.ms: "259200000"       # 3 days
+    min.insync.replicas: "2"
+  deletionPolicy: Retain

@@ -1,0 +1,14 @@
+# High volume web events: more partitions for parallel consumers, short retention, compressed.
+apiVersion: kcm.kcmhub.io/v1
+kind: Topic
+metadata:
+  name: shop-prod-eu.gitops-demo.clickstream.raw
+spec:
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  name: gitops-demo.clickstream.raw
+  partitions: 12
+  replicationFactor: 3
+  configs:
+    retention.ms: "86400000"        # 1 day
+    compression.type: lz4
+  deletionPolicy: Retain
