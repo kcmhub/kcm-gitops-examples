@@ -1,13 +1,11 @@
-# Orders of the GitOps demo, next to the demo shop on the same cluster.
-# The gitops-demo. prefix keeps these topics apart from the topics of the shop itself.
+# Orders of the GitOps demo, next to the demo shop on the same cluster (attached-folders/folders.yaml).
+# The folder only accepts topics prefixed gitops-demo.: the topics of the shop itself are never touched.
 # Only the configurations declared are managed: the others keep their broker default.
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.gitops-demo.orders.created
-spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
   name: gitops-demo.orders.created
+spec:
   partitions: 6                     # can only grow
   replicationFactor: 3              # set at creation
   configs:
@@ -20,10 +18,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.gitops-demo.orders.dlq
-spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
   name: gitops-demo.orders.dlq
+spec:
   partitions: 1
   replicationFactor: 3
   configs:

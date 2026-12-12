@@ -1,0 +1,35 @@
+# The cluster folders of this repository, declared as code ("app of apps", KCM 1.12.0 and later).
+# Attach this folder in KCM once, to the Platform, with the kind GitOpsBinding; each apply of it
+# then attaches, changes or removes the folders below. Applying it needs a global administrator.
+#
+# repository is the name under which this repository is registered in KCM (never a URL).
+# Removing a declaration removes its folder: an apply with allowDestroy=true only. onRemove says
+# what happens to the topics the folder managed: Unmanage (default, they stay, unmanaged) or Keep.
+apiVersion: kcm.kcmhub.io/v1
+kind: GitOpsBinding
+metadata:
+  name: gitops-demo
+spec:
+  repository: kcm-gitops-examples
+  branch: main
+  path: gitops-demo
+  cluster: /groups/Production%20EU/clusters/shop-prod-eu
+  kinds: [Topic, TopicMetadata]
+  topicPrefixes: [gitops-demo.]       # the topics of the demo shop stay out of reach
+  syncMode: Detect
+  pollInterval: 5m
+  description: Dedicated GitOps demo topics next to the demo shop
+---
+# One team on an existing cluster: change the cluster path to yours,
+# /groups/<KCM group>/clusters/<Kafka cluster> (spaces as %20, slashes as %2F).
+apiVersion: kcm.kcmhub.io/v1
+kind: GitOpsBinding
+metadata:
+  name: starter-topics
+spec:
+  repository: kcm-gitops-examples
+  path: starter-topics
+  cluster: /groups/Sandbox/clusters/local
+  topicPrefixes: [orders., customers.]
+  writers: [orders-ci]                # service account of starter-access: apply starter-access first
+  description: Topics of the orders team
