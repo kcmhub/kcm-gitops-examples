@@ -246,7 +246,8 @@ def check_binding(spec, errors):
         if not KAFKA_TOPIC.match(prefix):
             errors.append(f"spec.topicPrefixes: '{prefix}' is not the start of a Kafka topic name")
     string_list(spec, "writers", errors)
-    if has(spec, "syncMode") and str(spec["syncMode"]).lower() not in {"off", "detect"}:
+    # YAML 1.1 reads an unquoted Off as false, as KCM does
+    if spec.get("syncMode") is not False and has(spec, "syncMode") and str(spec["syncMode"]).lower() not in {"off", "detect"}:
         errors.append("spec.syncMode is Off or Detect")
     if has(spec, "onRemove") and str(spec["onRemove"]).lower() not in {"unmanage", "keep"}:
         errors.append("spec.onRemove is Unmanage or Keep (Prune is refused)")
