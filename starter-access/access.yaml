@@ -32,7 +32,7 @@ spec:
   scope: /groups/Sandbox/clusters/local
 ---
 # A pattern grant: operations on the topics whose name starts with "orders.".
-# The grants of a role group carry no description (KCM 2.0.0 refuses it): only those of a user or a
+# The grants of a role group carry no description (KCM refuses it since 1.10.0): only those of a user or a
 # service account may.
 apiVersion: kcm.kcmhub.io/v1
 kind: RoleBinding
