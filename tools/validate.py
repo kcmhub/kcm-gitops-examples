@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Offline checks of the KCM declarations of this repository.
 
-Each top level folder is one attached folder of KCM (1.12.0 and later). A folder that a
+Each top level folder is one attached folder of KCM (2.0.0 and later). A folder that a
 GitOpsBinding of this repository declares is a cluster folder (topics of one Kafka cluster); every
 other folder is attached to the Platform. The script reads every .yaml, .yml and .json file below
 a folder with the same document rules as KCM (several documents per file, a list, or an object
@@ -13,7 +13,9 @@ with an "items" list) and checks:
 - in a cluster folder, files that never name the cluster, and topics named by a valid Kafka name
   within the topicPrefixes of the folder;
 - the GitOpsBinding declarations: an existing folder of this repository, one cluster, the fields
-  and values KCM accepts, and no two folders sharing topics of one cluster;
+  and values KCM accepts (syncMode Off, Detect, Approval or Auto, the service account of the
+  Approval and Auto modes), and no two folders sharing topics of one cluster;
+- the TrustCertificate declarations: one public PEM certificate, inline, no private key;
 - the fields each kind needs, and the values KCM accepts for its enumerations;
 - that secrets are file references only ({file: name}), never values;
 - that no IP address and no long dash appears in the files.
@@ -47,12 +49,14 @@ CLUSTER_KINDS = {"Topic", "TopicMetadata"}
 PLATFORM_KINDS = {
     "RoleGroup", "ServiceAccount", "RoleBinding",
     "KcmGroup", "KafkaCluster", "KafkaConnect", "SchemaRegistry", "KsqlEndpoint", "GitOpsBinding",
+    "TrustCertificate",
 }
 KINDS = CLUSTER_KINDS | PLATFORM_KINDS
 CLUSTER_CHILDREN = {"KafkaConnect", "SchemaRegistry", "KsqlEndpoint"}
 BINDING_FIELDS = {"repository", "branch", "path", "cluster", "clusterUid", "kinds", "topicPrefixes", "iacSource",
-                  "syncMode", "pollInterval", "writers", "description", "onRemove"}
-BINDING_REFUSED = {"runAs": "is not supported yet", "paused": "is an operation of KCM, never declared",
+                  "syncMode", "runAs", "pollInterval", "writers", "description", "onRemove"}
+SYNC_MODES = {"off", "detect", "approval", "auto"}
+BINDING_REFUSED = {"paused": "is an operation of KCM, never declared",
                    "adoptExistingSource": "is refused: a declaration never takes over a source",
                    "name": "is metadata.name"}
 ENUMS = {
@@ -178,6 +182,9 @@ def check_role_binding(spec, errors):
             errors.append(f"spec.operations are among {', '.join(sorted(allowed))}")
     if has(spec, "patternType") and str(spec["patternType"]).upper() not in {"LITERAL", "PREFIXED"}:
         errors.append("spec.patternType is LITERAL or PREFIXED")
+    if isinstance(subject, dict) and subject.get("kind") == "RoleGroup" and has(spec, "operations") \
+            and (has(spec, "description") or has(spec, "status")):
+        errors.append("the grants of a role group have no spec.description or spec.status (KCM refuses them)")
 
 
 def check_spec(kind, spec, errors):
@@ -205,6 +212,8 @@ def check_spec(kind, spec, errors):
             errors.append("spec.authType is NONE, BASIC, BEARER or SSL")
     elif kind == "GitOpsBinding":
         check_binding(spec, errors)
+    elif kind == "TrustCertificate":
+        check_trust_certificate(spec, errors)
     elif kind == "Topic":
         positive_int(spec, "partitions", errors)
         positive_int(spec, "replicationFactor", errors)
@@ -247,14 +256,37 @@ def check_binding(spec, errors):
             errors.append(f"spec.topicPrefixes: '{prefix}' is not the start of a Kafka topic name")
     string_list(spec, "writers", errors)
     # YAML 1.1 reads an unquoted Off as false, as KCM does
-    if spec.get("syncMode") is not False and has(spec, "syncMode") and str(spec["syncMode"]).lower() not in {"off", "detect"}:
-        errors.append("spec.syncMode is Off or Detect")
+    mode = spec.get("syncMode")
+    if mode is not False and has(spec, "syncMode") and str(mode).lower() not in SYNC_MODES:
+        errors.append("spec.syncMode is Off, Detect, Approval or Auto")
+    if str(mode).lower() in {"approval", "auto"}:
+        # the service account KCM plans and applies as; a global ADMIN names it, the Team edition is needed
+        if not has(spec, "runAs"):
+            errors.append("spec.runAs is required when syncMode is Approval or Auto: the service account KCM applies as")
+    if has(spec, "runAs") and (not isinstance(spec["runAs"], str) or not NAME.match(spec["runAs"])):
+        errors.append("spec.runAs is the name of a service account")
     if has(spec, "onRemove") and str(spec["onRemove"]).lower() not in {"unmanage", "keep"}:
         errors.append("spec.onRemove is Unmanage or Keep (Prune is refused)")
     if has(spec, "pollInterval") and not DURATION.match(str(spec["pollInterval"])):
         errors.append("spec.pollInterval is a duration such as 30s, 5m or 1h")
     if has(spec, "iacSource") and not str(spec["iacSource"]).startswith("git:"):
         errors.append("spec.iacSource starts with git:")
+
+
+def check_trust_certificate(spec, errors):
+    """One public PEM certificate, inline: never a private key, never several certificates."""
+    pem = spec.get("certificate")
+    if not isinstance(pem, str) or not pem.strip():
+        errors.append("spec.certificate is required: one PEM certificate, inline")
+        return
+    if "PRIVATE KEY" in pem:
+        errors.append("spec.certificate holds a private key: only a public certificate goes in the repository")
+    if pem.count("-----BEGIN CERTIFICATE-----") != 1 or pem.count("-----END CERTIFICATE-----") != 1:
+        errors.append("spec.certificate holds exactly one PEM certificate")
+    if "certificateFrom" in spec:
+        errors.append("spec.certificateFrom is refused: the certificate is inline")
+    if "enabled" in spec and not isinstance(spec["enabled"], bool):
+        errors.append("spec.enabled is true or false")
 
 
 def topic_of(kind, name, spec):

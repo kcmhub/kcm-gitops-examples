@@ -1,10 +1,14 @@
-# The cluster folders of this repository, declared as code ("app of apps", KCM 1.12.0 and later).
+# The cluster folders of this repository, declared as code ("app of apps", KCM 2.0.0 and later).
 # Attach this folder in KCM once, to the Platform, with the kind GitOpsBinding; each apply of it
-# then attaches, changes or removes the folders below. Applying it needs a global administrator.
+# then attaches, changes or removes the folders below. Applying it needs a global administrator,
+# and KCM never applies this folder by itself (keep it in Detect mode: the CI applies it).
 #
 # repository is the name under which this repository is registered in KCM (never a URL).
 # Removing a declaration removes its folder: an apply with allowDestroy=true only. onRemove says
 # what happens to the topics the folder managed: Unmanage (default, they stay, unmanaged) or Keep.
+#
+# syncMode is "Off", "Detect" (default), "Approval" or "Auto". Quote Off and On: an unquoted Off is
+# read as the boolean false by YAML 1.1.
 apiVersion: kcm.kcmhub.io/v1
 kind: GitOpsBinding
 metadata:
@@ -16,7 +20,7 @@ spec:
   cluster: /groups/Production%20EU/clusters/shop-prod-eu
   kinds: [Topic, TopicMetadata]
   topicPrefixes: [gitops-demo.]       # the topics of the demo shop stay out of reach
-  syncMode: Detect
+  syncMode: Detect                    # the CI applies the folder, KCM compares and shows the drift
   pollInterval: 5m
   description: Dedicated GitOps demo topics next to the demo shop
 ---
@@ -32,4 +36,10 @@ spec:
   cluster: /groups/Sandbox/clusters/local
   topicPrefixes: [orders., customers.]
   writers: [orders-ci]                # service account of starter-access: apply starter-access first
+  syncMode: Detect
+  # To let KCM apply the folder itself (Team edition and above, set by a global administrator):
+  #   syncMode: Approval              # or Auto: a run waits for an approval when a rule says so
+  #   runAs: orders-ci                # the service account KCM plans and applies as: enabled, no global role,
+  #                                   # with the rights needed on the topics. Required in Approval and Auto.
+  # While KCM applies a folder (Approval or Auto, not paused), the CI no longer applies it (409 KCM-2220).
   description: Topics of the orders team

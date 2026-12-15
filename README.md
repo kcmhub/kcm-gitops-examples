@@ -1,12 +1,13 @@
 # KCM GitOps examples
 
 Example declarations of [KCM (Kafka Cluster Manager)](https://kcmhub.io) as code, laid out to be read by
-KCM GitOps (KCM 1.12.0 and later). Each top level folder is one **attached folder** of KCM: a folder
+KCM GitOps (KCM 2.0.0 and later). Each top level folder is one **attached folder** of KCM: a folder
 attached to the **Platform** (environments, connections, access) or to one **Kafka cluster** (its topics).
 The cluster folders are themselves declared as code, in `attached-folders/` ("app of apps").
 
 > KCM 1.11.0 read one source per repository registration, with the cluster named in every file. That
-> layout is kept on the tag [`kcm-1.11`](../../tree/kcm-1.11).
+> layout is kept on the tag [`kcm-1.11`](../../tree/kcm-1.11). See
+> [Upgrading from KCM 1.11.0](#upgrading-from-kcm-1110).
 
 ```text
 .
@@ -42,7 +43,8 @@ The cluster folders are themselves declared as code, in `attached-folders/` ("ap
 | Kinds | Edition |
 |---|---|
 | `RoleGroup`, `ServiceAccount`, `RoleBinding` (access as code) | every edition |
-| `GitOpsBinding` (attached folders as code) | every edition, applied by a global administrator |
+| `GitOpsBinding` (attached folders as code) | every edition, applied by a global administrator; KCM applying a folder itself (`Approval` and `Auto` modes) needs Team or above |
+| `TrustCertificate` | Team and Enterprise, global administrator, always approved by a global administrator (not in this repository, see below) |
 | `KcmGroup`, `KafkaCluster`, `KafkaConnect`, `SchemaRegistry`, `KsqlEndpoint`, `Topic`, `TopicMetadata` | Team and Enterprise |
 | `TopicMetadata` | also needs the topic metadata module |
 | Drift of the topics declared in Git | every edition; the drift alert rule comes with alerting (Team and above) |
@@ -82,8 +84,10 @@ The full reference is the "KCM as code" page of the KCM documentation.
 
 ## Plug the folders into KCM
 
-KCM reads Git and compares; it never applies on its own. The repository is public, so KCM clones it
-anonymously over HTTPS.
+KCM reads Git and compares. The folders of this repository are in `Detect` mode: your CI applies them and
+tells KCM which commit it applied. With the Team edition, a global administrator can instead let KCM
+apply a folder itself (see [Let KCM apply a folder](#let-kcm-apply-a-folder)). The repository is public,
+so KCM clones it anonymously over HTTPS.
 
 1. In KCM, open **As code > Repositories > Add** (global ADMIN): name `kcm-gitops-examples` (the
    declarations of `attached-folders/` refer to it by this name), URL
@@ -120,6 +124,22 @@ Removing a `GitOpsBinding` from `attached-folders/` removes its folder at the ne
 `allowDestroy=true` (prune). The topics stay in Kafka, released from management (`onRemove: Unmanage`)
 or still marked (`onRemove: Keep`).
 
+### Let KCM apply a folder
+
+Team edition and above, set by a global administrator. Instead of `Detect`, a folder is given a mode and
+the **service account** KCM plans and applies as (an enabled service account without a global role, with
+the rights needed on the topics):
+
+- `Approval`: each new head is planned and the run waits for an approval by a global administrator or an
+  administrator of the cluster.
+- `Auto`: the head is applied at once, unless a rule makes the run wait for an approval (first apply,
+  destructive change, access or attached folders changed, mass creation or deletion).
+
+The commented lines of `starter-topics` in `attached-folders/folders.yaml` show the two fields. While KCM
+applies a folder, the CI no longer applies it (409 `KCM-2220`). `attached-folders/` itself stays in
+`Detect`: declarations of attached folders are applied by a global administrator, never by KCM.
+Keep `Off` and `On` quoted if you write them in YAML: unquoted, they are read as booleans.
+
 ### Try the drift detection
 
 1. Attach `attached-folders` and apply it. The folder `gitops-demo` appears; its plan creates 6 topics
@@ -129,6 +149,29 @@ or still marked (`onRemove: Keep`).
    command line tools.
 4. Within one drift interval, or after **Check now**, the topic shows as drifted, with the declared and the
    live value of `retention.ms`. Put the retention back, or change it in Git through a pull request.
+
+## Upgrading from KCM 1.11.0
+
+KCM 1.11.0 read one Git repository as one IaC source, with the cluster named in every file. The files
+of that layout are on the tag [`kcm-1.11`](../../tree/kcm-1.11); this branch is the 2.0.0 layout, where a
+repository is only a connection and each folder is attached on its own.
+
+On upgrade nothing is lost and nothing is applied. Your 1.11.0 repository shows **To re-attach** in
+**As code > Repositories**: use **Attach a folder**, and the wizard fills in the branch, the folder, the
+mode, the target and the 1.11.0 writer, and shows what it takes over. The folder adopts the marks of the
+source, takes over the revision applied in 1.11.0 when it is still in the history with the same content
+(so it shows **Synced** at the first check), and keeps the service account your CI used. Until then, CI
+applies of the `git:` source answer 409 `KCM-2217`, and the old repository routes `sync`, `runs`, `changes`
+and `mark-applied` answer 410 `KCM-2224` with the route of the attached folder. Files of a cluster folder
+no longer name their cluster. See the
+[upgrade guide](https://kcmhub.io/docs/upgrade.html#to-2-0-0).
+
+## Trusted certificates
+
+KCM 2.0.0 can declare a private CA as code (kind `TrustCertificate`, the PEM inline). It is not in this
+repository: a trusted certificate is trusted for all outgoing TLS of KCM, only a global administrator can
+declare it, and its run always waits for the approval of a global administrator. See the "KCM as code"
+page of the KCM documentation.
 
 ## Contributing
 
