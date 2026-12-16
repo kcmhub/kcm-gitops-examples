@@ -2,10 +2,8 @@
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.gitops-demo.customers.profile
-spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
   name: gitops-demo.customers.profile
+spec:
   partitions: 3
   replicationFactor: 3
   configs:
@@ -16,10 +14,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.gitops-demo.inventory.updates
-spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
   name: gitops-demo.inventory.updates
+spec:
   partitions: 3
   replicationFactor: 3
   configs:

@@ -32,6 +32,8 @@ spec:
   scope: /groups/Sandbox/clusters/local
 ---
 # A pattern grant: operations on the topics whose name starts with "orders.".
+# The grants of a role group carry no description (KCM refuses it since 1.10.0): only those of a user or a
+# service account may.
 apiVersion: kcm.kcmhub.io/v1
 kind: RoleBinding
 metadata:
@@ -41,7 +43,6 @@ spec:
   operations: [READ, WRITE, DESCRIBE, ALTER]
   patternType: PREFIXED
   scope: /groups/Sandbox/clusters/local/topics/orders.
-  description: The team works on its own topics
 ---
 apiVersion: kcm.kcmhub.io/v1
 kind: RoleBinding
@@ -63,4 +64,3 @@ spec:
   operations: [DESCRIBE, RESET_OFFSETS]
   patternType: PREFIXED
   scope: /groups/Sandbox/clusters/local/consumer-groups/orders-
-  description: The team resets the offsets of its own consumer groups

@@ -3,10 +3,8 @@
 apiVersion: kcm.kcmhub.io/v1
 kind: TopicMetadata
 metadata:
-  name: shop-prod-eu.gitops-demo.orders.created
+  name: gitops-demo.orders.created
 spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  topic: gitops-demo.orders.created
   description: Orders placed on the demo shop, declared in Git
   tags: [gitops-demo, orders]
   labels:
@@ -31,10 +29,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: TopicMetadata
 metadata:
-  name: shop-prod-eu.gitops-demo.customers.profile
+  name: gitops-demo.customers.profile
 spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  topic: gitops-demo.customers.profile
   description: Latest profile of each customer, keyed by customer id
   tags: [gitops-demo, customers, reference-data]
   labels:
@@ -55,10 +51,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: TopicMetadata
 metadata:
-  name: shop-prod-eu.gitops-demo.clickstream.raw
+  name: gitops-demo.clickstream.raw
 spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
-  topic: gitops-demo.clickstream.raw
   description: Raw page views and clicks of the demo shop
   tags: [gitops-demo, web]
   labels:

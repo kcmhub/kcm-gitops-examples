@@ -3,10 +3,8 @@
 apiVersion: kcm.kcmhub.io/v1
 kind: TopicMetadata
 metadata:
-  name: sandbox.orders.v1
+  name: orders.v1
 spec:
-  cluster: /groups/Sandbox/clusters/local
-  topic: orders.v1
   description: Orders placed on the web and mobile shops
   tags: [orders, checkout]
   labels:
@@ -31,10 +29,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: TopicMetadata
 metadata:
-  name: sandbox.customers.v1
+  name: customers.v1
 spec:
-  cluster: /groups/Sandbox/clusters/local
-  topic: customers.v1
   description: Latest profile of each customer, keyed by customer id
   tags: [customers, reference-data]
   labels:

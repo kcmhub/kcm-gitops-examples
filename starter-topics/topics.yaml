@@ -1,13 +1,11 @@
-# Topics of one team on an existing Kafka cluster.
-# Replace the cluster path with yours: /groups/<KCM group>/clusters/<Kafka cluster>
-# (percent-encode spaces as %20 and slashes as %2F).
+# Topics of one team on an existing Kafka cluster. The files of a cluster folder never name the
+# cluster: the folder is attached to it (attached-folders/folders.yaml), and a topic is named by
+# its Kafka name (metadata.name).
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: sandbox.orders.v1
-spec:
-  cluster: /groups/Sandbox/clusters/local
   name: orders.v1
+spec:
   partitions: 6
   replicationFactor: 3
   configs:
@@ -19,10 +17,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: sandbox.customers.v1
-spec:
-  cluster: /groups/Sandbox/clusters/local
   name: customers.v1
+spec:
   partitions: 3
   replicationFactor: 3
   configs:
@@ -36,10 +32,8 @@ spec:
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: sandbox.orders.replay
-spec:
-  cluster: /groups/Sandbox/clusters/local
   name: orders.replay
+spec:
   partitions: 3
   replicationFactor: 3
   configs:

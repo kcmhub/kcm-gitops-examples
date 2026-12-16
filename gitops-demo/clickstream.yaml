@@ -2,10 +2,8 @@
 apiVersion: kcm.kcmhub.io/v1
 kind: Topic
 metadata:
-  name: shop-prod-eu.gitops-demo.clickstream.raw
-spec:
-  cluster: /groups/Production%20EU/clusters/shop-prod-eu
   name: gitops-demo.clickstream.raw
+spec:
   partitions: 12
   replicationFactor: 3
   configs:
